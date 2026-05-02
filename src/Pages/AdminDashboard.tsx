@@ -1,74 +1,117 @@
 import { useEffect, useState } from "react";
-import { useAdminAuth } from "../contexts/AdminAuthContext";
-import { FileText, Users, Clock, CheckCircle } from "lucide-react";
+import { useAdminAuth } from "@/contexts/AdminAuthContext";
+import AdminNavbar from "@/components/AdminNavbar";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API_BASE_URL = import.meta.env.VITE_API_URL;
 
-const AdminDashboard = () => {
+export default function AdminDashboard() {
   const { token } = useAdminAuth();
-  const [stats, setStats] = useState({ quotations: 0, leads: 0, newQuotations: 0, newLeads: 0 });
-  const [loading, setLoading] = useState(true);
+
+  const [quotations, setQuotations] = useState<any[]>([]);
+  const [leads, setLeads] = useState<any[]>([]);
 
   useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const headers = { Authorization: `Bearer ${token}` };
-        const [qRes, lRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/quotations`, { headers }),
-          fetch(`${API_BASE_URL}/leads`, { headers }),
-        ]);
-        const qData = await qRes.json();
-        const lData = await lRes.json();
+    const headers = { Authorization: `Bearer ${token}` };
 
-        setStats({
-          quotations: qData.count || 0,
-          leads: lData.count || 0,
-          newQuotations: (qData.data || []).filter((q: any) => q.status === "new").length,
-          newLeads: (lData.data || []).filter((l: any) => l.status === "new").length,
-        });
-      } catch {
-        // silently fail
-      } finally {
-        setLoading(false);
-      }
+    const fetchData = async () => {
+      const [qRes, lRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/quotations`, { headers }),
+        fetch(`${API_BASE_URL}/leads/all`, { headers }),
+      ]);
+
+      const qData = await qRes.json();
+      const lData = await lRes.json();
+
+      setQuotations(qData.data || []);
+      setLeads(lData.data || []);
     };
-    fetchStats();
+
+    if (token) fetchData();
   }, [token]);
 
-  const cards = [
-    { label: "Total Quotations", value: stats.quotations, icon: FileText, color: "bg-primary" },
-    { label: "Total Leads", value: stats.leads, icon: Users, color: "bg-accent" },
-    { label: "New Quotations", value: stats.newQuotations, icon: Clock, color: "bg-secondary text-secondary-foreground" },
-    { label: "New Leads", value: stats.newLeads, icon: CheckCircle, color: "bg-destructive" },
-  ];
-
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-foreground font-['Montserrat'] mb-6">Dashboard</h1>
+    <>
+      <AdminNavbar />
 
-      {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-28 bg-card rounded-xl border border-border animate-pulse" />
-          ))}
+      <div className="p-8 bg-muted/40 min-h-screen space-y-10">
+        {/* Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="bg-white rounded-2xl shadow-sm border p-6">
+            <p className="text-sm text-muted-foreground">Total Quotations</p>
+            <h2 className="text-4xl font-bold mt-2">{quotations.length}</h2>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-sm border p-6">
+            <p className="text-sm text-muted-foreground">Total Leads</p>
+            <h2 className="text-4xl font-bold mt-2">{leads.length}</h2>
+          </div>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {cards.map((card) => (
-            <div key={card.label} className="bg-card rounded-xl border border-border p-5 flex items-center gap-4">
-              <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${card.color}`}>
-                <card.icon className="h-6 w-6 text-primary-foreground" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-foreground">{card.value}</p>
-                <p className="text-xs text-muted-foreground">{card.label}</p>
-              </div>
-            </div>
-          ))}
+
+        {/* Quotations Table */}
+        <div className="bg-white rounded-2xl shadow-sm border">
+          <div className="p-6 border-b">
+            <h2 className="text-xl font-semibold">All Quotations</h2>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 text-muted-foreground text-xs uppercase tracking-wider">
+                <tr>
+                  <th className="p-4 text-left">Name</th>
+                  <th className="p-4 text-left">Phone</th>
+                  <th className="p-4 text-left">Email</th>
+                  <th className="p-4 text-left">Service</th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y">
+                {quotations.map((q) => (
+                  <tr key={q._id} className="hover:bg-muted/40 transition">
+                    <td className="p-4">{q.fullName}</td>
+                    <td className="p-4">{q.phone}</td>
+                    <td className="p-4">{q.email}</td>
+                    <td className="p-4">{q.service}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-      )}
-    </div>
+
+        {/* Leads Table */}
+        <div className="bg-white rounded-2xl shadow-sm border">
+          <div className="p-6 border-b">
+            <h2 className="text-xl font-semibold">All Leads</h2>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 text-muted-foreground text-xs uppercase tracking-wider">
+                <tr>
+                  <th className="p-4 text-left">Name</th>
+                  <th className="p-4 text-left">Phone</th>
+                  <th className="p-4 text-left">Email</th>
+                  <th className="p-4 text-left">Interest</th>
+
+                </tr>
+              </thead>
+
+              <tbody className="divide-y">
+                {leads.map((l) => (
+                  <tr key={l._id} className="hover:bg-muted/40 transition">
+                    <td className="p-4">{l.fullName}</td>
+                    <td className="p-4">{l.phone}</td>
+                    <td className="p-4">{l.email}</td>
+                    <td className="p-4">{l.interest}</td>
+
+
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </>
   );
-};
-
-export default AdminDashboard;
+}

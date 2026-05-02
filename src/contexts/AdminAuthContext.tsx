@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
 interface AdminAuthContextType {
   token: string | null;
@@ -11,10 +11,12 @@ interface AdminAuthContextType {
 const AdminAuthContext = createContext<AdminAuthContextType | undefined>(undefined);
 
 export const AdminAuthProvider = ({ children }: { children: ReactNode }) => {
-  const [token, setToken] = useState<string | null>(localStorage.getItem("admin_token"));
-  const [adminEmail, setAdminEmail] = useState<string | null>(localStorage.getItem("admin_email"));
-
-  const isAuthenticated = !!token;
+  const [token, setToken] = useState<string | null>(
+    localStorage.getItem("admin_token")
+  );
+  const [adminEmail, setAdminEmail] = useState<string | null>(
+    localStorage.getItem("admin_email")
+  );
 
   const login = (newToken: string, email: string) => {
     localStorage.setItem("admin_token", newToken);
@@ -30,7 +32,9 @@ export const AdminAuthProvider = ({ children }: { children: ReactNode }) => {
     setAdminEmail(null);
   };
 
-  // Check token expiry
+  const isAuthenticated = !!token;
+
+  // check token expiry only once on mount
   useEffect(() => {
     if (!token) return;
     try {
@@ -41,10 +45,12 @@ export const AdminAuthProvider = ({ children }: { children: ReactNode }) => {
     } catch {
       logout();
     }
-  }, [token]);
+  }, []); // ⚠️ important: no token dependency
 
   return (
-    <AdminAuthContext.Provider value={{ token, adminEmail, login, logout, isAuthenticated }}>
+    <AdminAuthContext.Provider
+      value={{ token, adminEmail, login, logout, isAuthenticated }}
+    >
       {children}
     </AdminAuthContext.Provider>
   );
@@ -52,6 +58,8 @@ export const AdminAuthProvider = ({ children }: { children: ReactNode }) => {
 
 export const useAdminAuth = () => {
   const ctx = useContext(AdminAuthContext);
-  if (!ctx) throw new Error("useAdminAuth must be used within AdminAuthProvider");
+  if (!ctx) {
+    throw new Error("useAdminAuth must be used within AdminAuthProvider");
+  }
   return ctx;
 };

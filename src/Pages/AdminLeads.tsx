@@ -7,9 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { Eye, Trash2, Loader2 } from "lucide-react";
 import { format } from "date-fns";
+import React from "react";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
-
+const API_BASE_URL = import.meta.env.VITE_API_URL;
 interface Lead {
   _id: string;
   fullName: string;
@@ -32,7 +32,7 @@ const AdminLeads = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/leads`, { headers });
+      const res = await fetch(`${API_BASE_URL}/leads/all`, { headers })
       const json = await res.json();
       setData(json.data || []);
     } catch {
